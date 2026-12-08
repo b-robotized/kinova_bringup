@@ -1,0 +1,25 @@
+# MoveIt executes through the joint_trajectory_controller and the robotiq_gripper_controller. MoveIt never switches controllers.
+/**:
+  ros__parameters:
+    moveit_controller_manager: moveit_simple_controller_manager/MoveItSimpleControllerManager
+    moveit_simple_controller_manager:
+      controller_names:
+        - joint_trajectory_controller
+        - robotiq_gripper_controller
+      joint_trajectory_controller:
+        action_ns: follow_joint_trajectory
+        type: FollowJointTrajectory
+        default: true
+        joints:
+          - joint_1
+          - joint_2
+          - joint_3
+          - joint_4
+          - joint_5
+          - joint_6
+      robotiq_gripper_controller:
+        action_ns: gripper_cmd
+        type: ParallelGripperCommand  # parallel_gripper_action_controller; upstream GripperCommand does not match
+        default: true
+        joints:
+          - robotiq_85_left_knuckle_joint

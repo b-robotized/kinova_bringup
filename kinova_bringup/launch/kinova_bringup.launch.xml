@@ -1,0 +1,50 @@
+<launch>
+  <arg name="prefix" default="" description="Prefix of the joint names, empty as upstream. If you change it, change the joint names in the controller config too."/>
+  <arg name="robot_model" default="gen3_6dof" description="The Kinova robot model to use.">
+      <choice value="gen3_6dof"/>
+  </arg>
+  <arg name="robot_ip" default="10.73.117.110" description="IP address of the robot."/>
+  <arg name="start_rviz" default="false" description="Launch RViz visualization?"/>
+  <arg name="ros2_control_hardware_type" default="real" description="Hardware type: mock or real">
+      <choice value="mock"/>
+      <choice value="real"/>
+  </arg>
+
+  <arg name="configuration_package" default="kinova_bringup" description="The ROS package where we find the configuration files."/>
+
+  <let name="cm_name" value="b_controlled_box_cm"/>
+  <let name="controllers_yaml_file" value="kinova_controllers.yaml"/>
+  <let name="controllers_yaml_dir" value="$(find-pkg-share $(var configuration_package))/config/"/>
+
+  <!-- ######### DESCRIPTION ###################### -->
+  <include file="$(find-pkg-share $(var configuration_package))/launch/kinova_description.launch.xml">
+    <arg name="prefix" value="$(var prefix)"/>
+    <arg name="robot_model" value="$(var robot_model)"/>
+    <arg name="robot_ip" value="$(var robot_ip)"/>
+    <arg name="ros2_control_hardware_type" value="$(var ros2_control_hardware_type)"/>
+  </include>
+
+  <!-- ######### CONTROLLER MANAGER ###################### -->
+  <!-- The controller manager runs on the RT PC or the b»controlled box (name: b_controlled_box_cm). Use the mock launch file to start it locally. -->
+
+  <!-- ######### CONTROLLERS ###################### -->
+  <node pkg="controller_manager" exec="spawner" name="joint_state_broadcaster_spawner"
+    output="screen" cwd="$(var controllers_yaml_dir)"
+    args="joint_state_broadcaster -c /$(var cm_name) -p $(var controllers_yaml_file) --inactive"/>
+  <node pkg="controller_manager" exec="spawner" name="jtc_spawner"
+    output="screen" cwd="$(var controllers_yaml_dir)"
+    args="joint_trajectory_controller -c /$(var cm_name) -p $(var controllers_yaml_file) --inactive"/>
+  <node pkg="controller_manager" exec="spawner" name="gripper_spawner"
+    output="screen" cwd="$(var controllers_yaml_dir)"
+    args="robotiq_gripper_controller -c /$(var cm_name) -p $(var controllers_yaml_file) --inactive"/>
+
+  <!-- ######### FOREMAN ###################### -->
+  <include file="$(find-pkg-share $(var configuration_package))/launch/kinova_foreman.launch.xml">
+    <arg name="configuration_package" value="$(var configuration_package)"/>
+    <arg name="ros2_control_hardware_type" value="$(var ros2_control_hardware_type)"/>
+  </include>
+
+  <!-- ######### RVIZ ###################### -->
+  <node if="$(var start_rviz)" pkg="rviz2" exec="rviz2" name="rviz2" output="both" args="-d $(find-pkg-share $(var configuration_package))/config/view_robot.rviz --ros-args --log-level fatal"/>
+
+</launch>

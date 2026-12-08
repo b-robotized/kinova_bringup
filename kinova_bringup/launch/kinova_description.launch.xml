@@ -1,0 +1,26 @@
+<launch>
+  <arg name="prefix" default="" description="Prefix of the joint names, empty as upstream. If you change it, change the joint names in the controller and MoveIt config too."/>
+  <arg name="robot_model" default="gen3_6dof" description="The Kinova robot model to use.">
+      <choice value="gen3_6dof"/>
+  </arg>
+  <arg name="ros2_control_hardware_type" default="mock" description="Hardware type: mock or real">
+      <choice value="mock"/>
+      <choice value="real"/>
+  </arg>
+
+  <arg name="robot_ip" default="10.73.117.110" description="IP address of the robot."/>
+
+  <arg name="description_package" default="kinova_bringup" description="Description package with robot URDF/xacro files. Usually not set, it enables use of a custom description."/>
+  <arg name="description_file" default="kinova" description="URDF/XACRO description file with the robot."/>
+
+  <let name="robot_description" value="$(command '$(find-exec xacro) $(find-pkg-share $(var description_package))/urdf/$(var description_file).urdf.xacro \
+                                        ros2_control_hardware_type:=$(var ros2_control_hardware_type) \
+                                        robot_model:=$(var robot_model) \
+                                        prefix:=$(var prefix) \
+                                        robot_ip:=$(var robot_ip)')"/>
+
+  <node pkg="robot_state_publisher" exec="robot_state_publisher" output="both">
+    <param name="robot_description" value="$(var robot_description)" type="str"/>
+  </node>
+
+</launch>

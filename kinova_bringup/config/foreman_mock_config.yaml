@@ -1,0 +1,29 @@
+controller_manager: b_controlled_box_cm
+autostart_profile: active
+hardware:
+  - KortexMultiInterfaceHardware
+  - RobotiqGripperHardwareInterface
+controllers:
+  joint_trajectory_controller:
+    requires: [KortexMultiInterfaceHardware, active]
+  robotiq_gripper_controller:
+    requires: [RobotiqGripperHardwareInterface, active]
+  joint_state_broadcaster:
+    requires: [KortexMultiInterfaceHardware, inactive]
+profiles:
+  inactive:
+    controllers:
+      joint_trajectory_controller: inactive
+      robotiq_gripper_controller: inactive
+      joint_state_broadcaster: active
+    hardware:
+      KortexMultiInterfaceHardware: inactive
+      RobotiqGripperHardwareInterface: inactive
+  active:
+    controllers:
+      joint_trajectory_controller: active
+      robotiq_gripper_controller: active
+      joint_state_broadcaster: active
+    hardware:
+      KortexMultiInterfaceHardware: active
+      RobotiqGripperHardwareInterface: active

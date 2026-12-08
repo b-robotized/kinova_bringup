@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<!--
+  Kinova Gen3 6-DoF with Robotiq 2F-85 for b»controlled box.
+
+  Wraps the unchanged upstream kortex_description macro. The macro also adds the
+  ros2_control blocks:
+  - real: one component "KortexMultiInterfaceHardware" (kortex_driver) for the arm and
+    the gripper. The gripper is on the wrist connector (internal bus).
+  - mock: "KortexMultiInterfaceHardware" for the arm and "RobotiqGripperHardwareInterface"
+    for the gripper, both mock_components/GenericSystem.
+
+  Keep the prefix empty: kortex_driver finds the gripper joint by its name without prefix.
+-->
+<robot name="kinova" xmlns:xacro="http://ros.org/wiki/xacro">
+  <xacro:arg name="prefix" default=""/>
+  <xacro:arg name="robot_model" default="gen3_6dof"/>
+  <xacro:arg name="ros2_control_hardware_type" default="mock"/>
+  <xacro:arg name="robot_ip" default="192.168.1.10"/>
+  <xacro:arg name="username" default="admin"/>
+  <xacro:arg name="password" default="admin"/>
+  <xacro:arg name="port" default="10000"/>
+  <xacro:arg name="port_realtime" default="10001"/>
+
+  <xacro:property name="robot_model" value="$(arg robot_model)"/>
+  <xacro:property name="dof" value="${robot_model[-4]}"/>
+
+  <xacro:include filename="$(find kortex_description)/robots/kortex_robot.xacro"/>
+
+  <link name="world"/>
+
+  <xacro:load_robot
+    parent="world"
+    prefix="$(arg prefix)"
+    arm="gen3"
+    dof="${dof}"
+    vision="false"
+    gripper="robotiq_2f_85"
+    gripper_joint_name="robotiq_85_left_knuckle_joint"
+    use_internal_bus_gripper_comm="true"
+    robot_ip="$(arg robot_ip)"
+    username="$(arg username)"
+    password="$(arg password)"
+    port="$(arg port)"
+    port_realtime="$(arg port_realtime)"
+    session_inactivity_timeout_ms="60000"
+    connection_inactivity_timeout_ms="2000"
+    use_fake_hardware="${'$(arg ros2_control_hardware_type)' == 'mock'}">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </xacro:load_robot>
+</robot>

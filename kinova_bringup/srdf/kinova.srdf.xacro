@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Semantic description of the Kinova Gen3 6-DoF with Robotiq 2F-85. Generated from the upstream kortex_moveit_config (kinova_6dof_robotiq_2f_85_moveit_config). -->
+<robot name="kinova" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="prefix" default=""/>
+  <xacro:arg name="robot_model" default="gen3_6dof"/>
+  <xacro:property name="p" value="$(arg prefix)"/>
+
+  <group name="manipulator">
+    <chain base_link="${p}base_link" tip_link="${p}end_effector_link"/>
+  </group>
+  <group name="gripper">
+    <joint name="${p}robotiq_85_base_joint"/>
+    <joint name="${p}robotiq_85_left_inner_knuckle_joint"/>
+    <joint name="${p}robotiq_85_left_knuckle_joint"/>
+    <joint name="${p}robotiq_85_left_finger_joint"/>
+    <joint name="${p}robotiq_85_left_finger_tip_joint"/>
+    <joint name="${p}robotiq_85_right_inner_knuckle_joint"/>
+    <joint name="${p}robotiq_85_right_knuckle_joint"/>
+    <joint name="${p}robotiq_85_right_finger_joint"/>
+    <joint name="${p}robotiq_85_right_finger_tip_joint"/>
+  </group>
+
+  <group_state name="home" group="manipulator">
+    <joint name="${p}joint_1" value="0"/>
+    <joint name="${p}joint_2" value="0.261"/>
+    <joint name="${p}joint_3" value="-2.27"/>
+    <joint name="${p}joint_4" value="0"/>
+    <joint name="${p}joint_5" value="0.96"/>
+    <joint name="${p}joint_6" value="1.5708"/>
+  </group_state>
+  <group_state name="retract" group="manipulator">
+    <joint name="${p}joint_1" value="0"/>
+    <joint name="${p}joint_2" value="-0.35"/>
+    <joint name="${p}joint_3" value="-2.54"/>
+    <joint name="${p}joint_4" value="0"/>
+    <joint name="${p}joint_5" value="-0.87"/>
+    <joint name="${p}joint_6" value="1.5708"/>
+  </group_state>
+  <group_state name="vertical" group="manipulator">
+    <joint name="${p}joint_1" value="0"/>
+    <joint name="${p}joint_2" value="0"/>
+    <joint name="${p}joint_3" value="0"/>
+    <joint name="${p}joint_4" value="0"/>
+    <joint name="${p}joint_5" value="0"/>
+    <joint name="${p}joint_6" value="0"/>
+  </group_state>
+  <group_state name="open" group="gripper">
+    <joint name="${p}robotiq_85_left_knuckle_joint" value="0"/>
+  </group_state>
+  <group_state name="close" group="gripper">
+    <joint name="${p}robotiq_85_left_knuckle_joint" value="0.8"/>
+  </group_state>
+
+  <end_effector name="gripper" parent_link="${p}end_effector_link" group="gripper"/>
+  <passive_joint name="${p}robotiq_85_left_inner_knuckle_joint"/>
+  <passive_joint name="${p}robotiq_85_left_finger_tip_joint"/>
+  <passive_joint name="${p}robotiq_85_right_inner_knuckle_joint"/>
+  <passive_joint name="${p}robotiq_85_right_knuckle_joint"/>
+  <passive_joint name="${p}robotiq_85_right_finger_tip_joint"/>
+
+  <disable_collisions link1="${p}base_link" link2="${p}bicep_link" reason="Never"/>
+  <disable_collisions link1="${p}base_link" link2="${p}forearm_link" reason="Never"/>
+  <disable_collisions link1="${p}base_link" link2="${p}shoulder_link" reason="Adjacent"/>
+  <disable_collisions link1="${p}bicep_link" link2="${p}forearm_link" reason="Adjacent"/>
+  <disable_collisions link1="${p}bicep_link" link2="${p}shoulder_link" reason="Adjacent"/>
+  <disable_collisions link1="${p}bicep_link" link2="${p}spherical_wrist_1_link" reason="Never"/>
+  <disable_collisions link1="${p}bracelet_link" link2="${p}forearm_link" reason="Never"/>
+  <disable_collisions link1="${p}bracelet_link" link2="${p}robotiq_85_base_link" reason="Adjacent"/>
+  <disable_collisions link1="${p}bracelet_link" link2="${p}robotiq_85_left_finger_link" reason="Never"/>
+  <disable_collisions link1="${p}bracelet_link" link2="${p}robotiq_85_left_finger_tip_link" reason="Never"/>
+  <disable_collisions link1="${p}bracelet_link" link2="${p}robotiq_85_left_inner_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}bracelet_link" link2="${p}robotiq_85_left_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}bracelet_link" link2="${p}robotiq_85_right_finger_link" reason="Never"/>
+  <disable_collisions link1="${p}bracelet_link" link2="${p}robotiq_85_right_finger_tip_link" reason="Never"/>
+  <disable_collisions link1="${p}bracelet_link" link2="${p}robotiq_85_right_inner_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}bracelet_link" link2="${p}robotiq_85_right_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}bracelet_link" link2="${p}spherical_wrist_1_link" reason="Never"/>
+  <disable_collisions link1="${p}bracelet_link" link2="${p}spherical_wrist_2_link" reason="Adjacent"/>
+  <disable_collisions link1="${p}forearm_link" link2="${p}robotiq_85_base_link" reason="Never"/>
+  <disable_collisions link1="${p}forearm_link" link2="${p}robotiq_85_left_finger_link" reason="Never"/>
+  <disable_collisions link1="${p}forearm_link" link2="${p}robotiq_85_left_finger_tip_link" reason="Never"/>
+  <disable_collisions link1="${p}forearm_link" link2="${p}robotiq_85_left_inner_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}forearm_link" link2="${p}robotiq_85_left_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}forearm_link" link2="${p}robotiq_85_right_finger_link" reason="Never"/>
+  <disable_collisions link1="${p}forearm_link" link2="${p}robotiq_85_right_finger_tip_link" reason="Never"/>
+  <disable_collisions link1="${p}forearm_link" link2="${p}robotiq_85_right_inner_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}forearm_link" link2="${p}robotiq_85_right_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}forearm_link" link2="${p}shoulder_link" reason="Never"/>
+  <disable_collisions link1="${p}forearm_link" link2="${p}spherical_wrist_1_link" reason="Adjacent"/>
+  <disable_collisions link1="${p}forearm_link" link2="${p}spherical_wrist_2_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_base_link" link2="${p}robotiq_85_left_finger_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_base_link" link2="${p}robotiq_85_left_finger_tip_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_base_link" link2="${p}robotiq_85_left_inner_knuckle_link" reason="Adjacent"/>
+  <disable_collisions link1="${p}robotiq_85_base_link" link2="${p}robotiq_85_left_knuckle_link" reason="Adjacent"/>
+  <disable_collisions link1="${p}robotiq_85_base_link" link2="${p}robotiq_85_right_finger_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_base_link" link2="${p}robotiq_85_right_finger_tip_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_base_link" link2="${p}robotiq_85_right_inner_knuckle_link" reason="Adjacent"/>
+  <disable_collisions link1="${p}robotiq_85_base_link" link2="${p}robotiq_85_right_knuckle_link" reason="Adjacent"/>
+  <disable_collisions link1="${p}robotiq_85_base_link" link2="${p}spherical_wrist_1_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_base_link" link2="${p}spherical_wrist_2_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_finger_link" link2="${p}robotiq_85_left_finger_tip_link" reason="Adjacent"/>
+  <disable_collisions link1="${p}robotiq_85_left_finger_link" link2="${p}robotiq_85_left_inner_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_finger_link" link2="${p}robotiq_85_left_knuckle_link" reason="Adjacent"/>
+  <disable_collisions link1="${p}robotiq_85_left_finger_link" link2="${p}robotiq_85_right_finger_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_finger_link" link2="${p}robotiq_85_right_finger_tip_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_finger_link" link2="${p}robotiq_85_right_inner_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_finger_link" link2="${p}robotiq_85_right_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_finger_link" link2="${p}spherical_wrist_1_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_finger_link" link2="${p}spherical_wrist_2_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_finger_tip_link" link2="${p}robotiq_85_left_inner_knuckle_link" reason="Default"/>
+  <disable_collisions link1="${p}robotiq_85_left_finger_tip_link" link2="${p}robotiq_85_left_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_finger_tip_link" link2="${p}robotiq_85_right_finger_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_finger_tip_link" link2="${p}robotiq_85_right_finger_tip_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_finger_tip_link" link2="${p}robotiq_85_right_inner_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_finger_tip_link" link2="${p}robotiq_85_right_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_finger_tip_link" link2="${p}spherical_wrist_1_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_finger_tip_link" link2="${p}spherical_wrist_2_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_inner_knuckle_link" link2="${p}robotiq_85_left_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_inner_knuckle_link" link2="${p}robotiq_85_right_finger_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_inner_knuckle_link" link2="${p}robotiq_85_right_finger_tip_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_inner_knuckle_link" link2="${p}robotiq_85_right_inner_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_inner_knuckle_link" link2="${p}robotiq_85_right_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_inner_knuckle_link" link2="${p}spherical_wrist_1_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_inner_knuckle_link" link2="${p}spherical_wrist_2_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_knuckle_link" link2="${p}robotiq_85_right_finger_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_knuckle_link" link2="${p}robotiq_85_right_finger_tip_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_knuckle_link" link2="${p}robotiq_85_right_inner_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_knuckle_link" link2="${p}robotiq_85_right_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_knuckle_link" link2="${p}spherical_wrist_1_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_left_knuckle_link" link2="${p}spherical_wrist_2_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_right_finger_link" link2="${p}robotiq_85_right_finger_tip_link" reason="Adjacent"/>
+  <disable_collisions link1="${p}robotiq_85_right_finger_link" link2="${p}robotiq_85_right_inner_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_right_finger_link" link2="${p}robotiq_85_right_knuckle_link" reason="Adjacent"/>
+  <disable_collisions link1="${p}robotiq_85_right_finger_link" link2="${p}spherical_wrist_1_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_right_finger_link" link2="${p}spherical_wrist_2_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_right_finger_tip_link" link2="${p}robotiq_85_right_inner_knuckle_link" reason="Default"/>
+  <disable_collisions link1="${p}robotiq_85_right_finger_tip_link" link2="${p}robotiq_85_right_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_right_finger_tip_link" link2="${p}spherical_wrist_1_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_right_finger_tip_link" link2="${p}spherical_wrist_2_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_right_inner_knuckle_link" link2="${p}robotiq_85_right_knuckle_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_right_inner_knuckle_link" link2="${p}spherical_wrist_1_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_right_inner_knuckle_link" link2="${p}spherical_wrist_2_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_right_knuckle_link" link2="${p}spherical_wrist_1_link" reason="Never"/>
+  <disable_collisions link1="${p}robotiq_85_right_knuckle_link" link2="${p}spherical_wrist_2_link" reason="Never"/>
+  <disable_collisions link1="${p}shoulder_link" link2="${p}spherical_wrist_1_link" reason="Never"/>
+  <disable_collisions link1="${p}spherical_wrist_1_link" link2="${p}spherical_wrist_2_link" reason="Adjacent"/>
+</robot>
