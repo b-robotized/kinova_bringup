@@ -1,0 +1,97 @@
+<?xml version="1.0"?>
+<!--
+  ros2_control block for the Kinova Gen3 6-DoF arm.
+
+  kinova.urdf.xacro calls load_robot with include_arm_ros2_control="false", so this
+  block replaces the one from kortex_description (arms/gen3/6dof/urdf/kortex.ros2_control.xacro).
+  Hardware parameters and joints are the same as in the upstream block for the 6-DoF arm
+  with the Robotiq 2F-85 on the internal bus.
+
+  - real: kortex_driver/KortexMultiInterfaceHardware drives the arm and the gripper.
+  - mock: mock_components/GenericSystem for the arm only. The gripper gets its own mock
+    component "RobotiqGripperHardwareInterface" from load_gripper.
+
+  is_async runs read/write of this component in its own thread (b»controlled box).
+-->
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+  <xacro:macro name="kinova_ros2_control" params="
+    name
+    prefix
+    ros2_control_hardware_type:=mock
+    robot_ip:=192.168.1.10
+    username:=admin
+    password:=admin
+    port:=10000
+    port_realtime:=10001
+    session_inactivity_timeout_ms:=60000
+    connection_inactivity_timeout_ms:=2000
+    gripper_joint_name:=robotiq_85_left_knuckle_joint
+    is_async:=false
+    scheduling_policy:=detached
+    thread_priority:=50
+    cpu_affinity:=''">
+
+    <xacro:property name="joint_limits" value="${dict(
+      joint_1=2*pi, joint_2=2.41, joint_3=2.66, joint_4=2*pi, joint_5=2.23, joint_6=2*pi)}"/>
+
+    <ros2_control name="${name}" type="system" is_async="${is_async}">
+      <xacro:if value="${is_async}">
+        <properties>
+          <async scheduling_policy="${scheduling_policy}" print_warnings="true" thread_priority="${thread_priority}" affinity="${cpu_affinity}"/>
+        </properties>
+      </xacro:if>
+
+      <hardware>
+        <xacro:if value="${ros2_control_hardware_type == 'mock'}">
+          <plugin>mock_components/GenericSystem</plugin>
+          <param name="fake_sensor_commands">False</param>
+          <param name="state_following_offset">0.0</param>
+        </xacro:if>
+        <xacro:if value="${ros2_control_hardware_type == 'real'}">
+          <plugin>kortex_driver/KortexMultiInterfaceHardware</plugin>
+          <param name="robot_ip">${robot_ip}</param>
+          <param name="username">${username}</param>
+          <param name="password">${password}</param>
+          <param name="port">${port}</param>
+          <param name="port_realtime">${port_realtime}</param>
+          <param name="session_inactivity_timeout_ms">${session_inactivity_timeout_ms}</param>
+          <param name="connection_inactivity_timeout_ms">${connection_inactivity_timeout_ms}</param>
+          <param name="tf_prefix">""</param>
+          <param name="use_internal_bus_gripper_comm">True</param>
+          <param name="gripper_joint_name">${gripper_joint_name}</param>
+          <param name="gripper_max_velocity">100.0</param>
+          <param name="gripper_max_force">100.0</param>
+        </xacro:if>
+      </hardware>
+
+      <xacro:macro name="arm_joint" params="joint">
+        <joint name="${prefix}${joint}">
+          <command_interface name="position">
+            <param name="min">${-joint_limits[joint]}</param>
+            <param name="max">${joint_limits[joint]}</param>
+          </command_interface>
+          <state_interface name="position">
+            <param name="initial_value">0.0</param>
+          </state_interface>
+          <state_interface name="velocity"/>
+          <state_interface name="effort"/>
+        </joint>
+      </xacro:macro>
+      <xacro:arm_joint joint="joint_1"/>
+      <xacro:arm_joint joint="joint_2"/>
+      <xacro:arm_joint joint="joint_3"/>
+      <xacro:arm_joint joint="joint_4"/>
+      <xacro:arm_joint joint="joint_5"/>
+      <xacro:arm_joint joint="joint_6"/>
+
+      <!-- The real gripper is on the internal bus, so kortex_driver drives it. -->
+      <xacro:if value="${ros2_control_hardware_type == 'real'}">
+        <joint name="${prefix}${gripper_joint_name}">
+          <command_interface name="position"/>
+          <state_interface name="position"/>
+          <state_interface name="velocity"/>
+        </joint>
+      </xacro:if>
+    </ros2_control>
+  </xacro:macro>
+</robot>

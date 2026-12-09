@@ -16,6 +16,7 @@
     <arg name="prefix" value="$(var prefix)"/>
     <arg name="robot_model" value="$(var robot_model)"/>
     <arg name="ros2_control_hardware_type" value="mock"/>
+    <arg name="is_async" value="false"/>
   </include>
 
   <!-- ######### CONTROLLER MANAGER ###################### -->

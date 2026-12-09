@@ -39,7 +39,7 @@ We use the b»robotized fork [b-robotized-forks/ros2_kortex](https://github.com/
 
 - **ARM support:** it downloads the Kortex API for x86_64 and aarch64. Kinova's branch supports x86_64 only, so it cannot run on an ARM b»controlled box (ctrlX CORE X3).
 - **Newer Kortex API:** 2.6.0 instead of 2.5.0. The API must match the arm firmware.
-- **Active development:** PickNik has branches that we need next: `feat/load-arm-include-ros2-control` (own `ros2_control` block, for the b»controlled box async parameters) and `robot-specific-faults` (separate fault codes).
+- **Active development:** we use the commit from `feat/load-arm-include-ros2-control` (own `ros2_control` block, for the b»controlled box async parameters). PickNik's `robot-specific-faults` branch (separate fault codes) is next.
 - **One fork for the RT PC and the box:** the same driver code runs on both, so we test it once.
 
 The b»robotized fork holds our own fixes until they are merged upstream.
@@ -67,12 +67,14 @@ The hardware plugin is `kortex_driver/KortexMultiInterfaceHardware` from `ros2_k
 ros2 launch kinova_bringup kinova_bringup.launch.xml robot_ip:=<robot_ip>
 ```
 
+The hardware component runs read/write in the controller manager loop by default (`is_async:=false`). The launch arguments `is_async`, `scheduling_policy` (`slave`), `thread_priority` (`70`) and `cpu_affinity` (`[2,3]`) set the `<ros2_control>` async properties, like the other b»controlled box bringups. ros2_control 4.50 for Jazzy accepts only `synchronized` or `detached` as `scheduling_policy`, so set one of them with `is_async:=true` on such a version.
+
 On real hardware, Foreman does not activate a profile automatically. Activate the `active` profile, then run the wiggle script.
 
 ## Known limitations
 
 - `main-picknik` does not generate a URDF with the current Robotiq description. `kortex_description/grippers/robotiq_2f_85/urdf/robotiq_2f_85_macro.xacro` passes `sim_ignition` (renamed to `sim_gazebo` in Robotiq) and the deprecated `sim_isaac`/`isaac_*` parameters (now `sim_topic_based`/`sim_joint_commands_topic`/`sim_joint_states_topic`). The fix is not yet in [b-robotized-forks/ros2_kortex](https://github.com/b-robotized-forks/ros2_kortex). Until then, patch the file locally.
-- The upstream `kortex_description` macro creates the `ros2_control` block. The b»controlled box async parameters (thread priority, CPU affinity) cannot be set yet.
+- The arm's `ros2_control` block is in `kinova_bringup/urdf/kinova.ros2_control.xacro`. `kinova.urdf.xacro` turns off the block from `kortex_description` with `include_arm_ros2_control="false"`. This argument of `load_robot` is not yet in [b-robotized-forks/ros2_kortex](https://github.com/b-robotized-forks/ros2_kortex).
 
 ## License
 

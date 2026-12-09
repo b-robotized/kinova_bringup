@@ -12,6 +12,12 @@
 
   <arg name="configuration_package" default="kinova_bringup" description="The ROS package where we find the configuration files."/>
 
+  <!-- Async parameters -->
+  <arg name="is_async" default="false" description="Run ros2_control in async mode."/>
+  <arg name="scheduling_policy" default="slave" description="Thread scheduling policy."/>
+  <arg name="thread_priority" default="70" description="Thread priority for async mode."/>
+  <arg name="cpu_affinity" default="[2,3]" description="CPU affinity for async threads."/>
+
   <let name="cm_name" value="b_controlled_box_cm"/>
   <let name="controllers_yaml_file" value="kinova_controllers.yaml"/>
   <let name="controllers_yaml_dir" value="$(find-pkg-share $(var configuration_package))/config/"/>
@@ -22,6 +28,10 @@
     <arg name="robot_model" value="$(var robot_model)"/>
     <arg name="robot_ip" value="$(var robot_ip)"/>
     <arg name="ros2_control_hardware_type" value="$(var ros2_control_hardware_type)"/>
+    <arg name="is_async" value="$(var is_async)"/>
+    <arg name="scheduling_policy" value="$(var scheduling_policy)"/>
+    <arg name="thread_priority" value="$(var thread_priority)"/>
+    <arg name="cpu_affinity" value="$(var cpu_affinity)"/>
   </include>
 
   <!-- ######### CONTROLLER MANAGER ###################### -->
