@@ -1,0 +1,19 @@
+repositories:
+  ros2_kortex:
+    type: git
+    # b»robotized fork of the PickNik fork: Kortex API 2.6.0 for x86_64 and aarch64
+    url: https://github.com/b-robotized-forks/ros2_kortex.git
+    version: main-picknik
+  robotiq_ros:
+    type: git
+    # b»robotized fork of the official Robotiq ROS repository; only robotiq_description is used
+    url: https://github.com/b-robotized-forks/ros.git
+    version: main
+  foreman:
+    type: git
+    url: https://github.com/ros-controls/foreman.git
+    version: master
+  b_robotized_moveit_plugins:
+    type: git
+    url: https://github.com/b-robotized/b_robotized_moveit_plugins.git
+    version: master
