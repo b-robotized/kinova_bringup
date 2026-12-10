@@ -43,6 +43,7 @@ WRITE_BRANCHES = {
 # name: (injected commands, action, description)
 CASES = {
     'baseline': ({}, None, 'No injection, print the states'),
+    'switch_jtc': ({}, 'switch_jtc', 'Controller switch without injection (200 ms block_write)'),
     'arm_in_fault': ({'inject_arm_state': 4}, None, 'ARMSTATE_IN_FAULT'),
     'arm_servoing_ready': ({'inject_arm_state': 7}, None, 'ARMSTATE_SERVOING_READY'),
     'arm_manual': ({'inject_arm_state': 9}, None, 'ARMSTATE_SERVOING_MANUALLY_CONTROLLED'),
@@ -70,6 +71,8 @@ class FaultTest(Node):
         super().__init__('kortex_fault_test')
         self.args = args
         self.states = None
+        self.block_write_start = None
+        self.block_write_end = None
         self.create_subscription(
             DynamicInterfaceGroupValues, f'/{args.controller}/gpio_states', self.on_states, 10)
         self.publisher = self.create_publisher(
@@ -85,6 +88,10 @@ class FaultTest(Node):
         for group, values in zip(msg.interface_groups, msg.interface_values):
             if group == GPIO:
                 self.states = dict(zip(values.interface_names, values.values))
+                if self.states['block_write'] > 0.0:
+                    now = time.monotonic()
+                    self.block_write_start = self.block_write_start or now
+                    self.block_write_end = now
 
     def spin_for(self, seconds):
         end = time.monotonic() + seconds
@@ -180,6 +187,7 @@ def main():
     node = FaultTest(args)
     try:
         node.wait_for_states()
+        node.block_write_start = node.block_write_end = None
         hardware = node.hardware()
         rate = hardware.rw_rate or 1000
         print(f'Case {args.case}: {description}')
@@ -196,6 +204,9 @@ def main():
         node.spin_for(0.5)
         hardware = node.hardware()
         print(f'  during: {format_states(during, rate)}')
+        if node.block_write_start is not None:
+            blocked = node.block_write_end - node.block_write_start
+            print(f'  block_write seen for {blocked * 1e3:.0f} ms (from gpio_states)')
         print(f'  after:  hardware={hardware.state.label} {format_states(node.states, rate)}')
     finally:
         node.destroy_node()
