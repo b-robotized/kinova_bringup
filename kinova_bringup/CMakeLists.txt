@@ -9,7 +9,7 @@ install(
 )
 
 install(
-  PROGRAMS scripts/wiggle_robot.py
+  PROGRAMS scripts/wiggle_robot.py scripts/kortex_fault_test.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

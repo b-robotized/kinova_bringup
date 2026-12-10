@@ -19,12 +19,15 @@
   <arg name="thread_priority" default="70" description="Thread priority for async mode."/>
   <arg name="cpu_affinity" default="[2,3]" description="CPU affinity for async threads."/>
 
+  <arg name="use_test_interfaces" default="false" description="Export the kortex_test/* interfaces for fault injection. Real hardware only."/>
+
   <let name="robot_description" value="$(command '$(find-exec xacro) $(find-pkg-share $(var description_package))/urdf/$(var description_file).urdf.xacro \
                                         ros2_control_hardware_type:=$(var ros2_control_hardware_type) \
                                         is_async:=$(var is_async) \
                                         scheduling_policy:=$(var scheduling_policy) \
                                         thread_priority:=$(var thread_priority) \
                                         cpu_affinity:=$(var cpu_affinity) \
+                                        use_test_interfaces:=$(var use_test_interfaces) \
                                         robot_model:=$(var robot_model) \
                                         prefix:=$(var prefix) \
                                         robot_ip:=$(var robot_ip)')"/>

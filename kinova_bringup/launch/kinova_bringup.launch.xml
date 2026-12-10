@@ -18,6 +18,8 @@
   <arg name="thread_priority" default="70" description="Thread priority for async mode."/>
   <arg name="cpu_affinity" default="[2,3]" description="CPU affinity for async threads."/>
 
+  <arg name="use_test_interfaces" default="false" description="Export the kortex_test/* interfaces and load kortex_test_controller. Real hardware only."/>
+
   <let name="cm_name" value="b_controlled_box_cm"/>
   <let name="controllers_yaml_file" value="kinova_controllers.yaml"/>
   <let name="controllers_yaml_dir" value="$(find-pkg-share $(var configuration_package))/config/"/>
@@ -32,6 +34,7 @@
     <arg name="scheduling_policy" value="$(var scheduling_policy)"/>
     <arg name="thread_priority" value="$(var thread_priority)"/>
     <arg name="cpu_affinity" value="$(var cpu_affinity)"/>
+    <arg name="use_test_interfaces" value="$(var use_test_interfaces)"/>
   </include>
 
   <!-- ######### CONTROLLER MANAGER ###################### -->
@@ -47,6 +50,9 @@
   <node pkg="controller_manager" exec="spawner" name="gripper_spawner"
     output="screen" cwd="$(var controllers_yaml_dir)"
     args="robotiq_gripper_controller -c /$(var cm_name) -p $(var controllers_yaml_file) --inactive"/>
+  <node if="$(var use_test_interfaces)" pkg="controller_manager" exec="spawner" name="kortex_test_spawner"
+    output="screen" cwd="$(var controllers_yaml_dir)"
+    args="kortex_test_controller -c /$(var cm_name) -p kinova_test_controllers.yaml --inactive"/>
 
   <!-- ######### FOREMAN ###################### -->
   <include file="$(find-pkg-share $(var configuration_package))/launch/kinova_foreman.launch.xml">
