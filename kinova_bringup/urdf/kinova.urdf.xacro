@@ -27,6 +27,7 @@
   <xacro:arg name="scheduling_policy" default="slave"/>
   <xacro:arg name="thread_priority" default="70"/>
   <xacro:arg name="cpu_affinity" default="[2,3]"/>
+  <xacro:arg name="use_test_interfaces" default="false"/>
 
   <xacro:property name="robot_model" value="$(arg robot_model)"/>
   <xacro:property name="dof" value="${robot_model[-4]}"/>
@@ -52,7 +53,8 @@
     is_async="$(arg is_async)"
     scheduling_policy="$(arg scheduling_policy)"
     thread_priority="$(arg thread_priority)"
-    cpu_affinity="$(arg cpu_affinity)"/>
+    cpu_affinity="$(arg cpu_affinity)"
+    use_test_interfaces="$(arg use_test_interfaces)"/>
 
   <xacro:load_robot
     parent="world"

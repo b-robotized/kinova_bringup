@@ -1,0 +1,42 @@
+# Copyright (c) 2026 b»robotized Group
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Fault injection controller for kortex_driver tests. Load it only with
+# use_test_interfaces:=true on real hardware. scripts/kortex_fault_test.py uses it.
+kortex_test_controller:
+  ros__parameters:
+    type: gpio_controllers/GpioCommandController
+    gpios:
+      - kortex_test
+    command_interfaces:
+      kortex_test:
+        interfaces:
+          - inject_arm_state
+          - inject_actuator_fault
+          - inject_base_fault
+          - inject_udp_exception
+          - inject_udp_delay_us
+          - inject_tcp_exception
+          - inject_prepare_error
+    state_interfaces:
+      kortex_test:
+        interfaces:
+          - cycle_count
+          - write_branch
+          - arm_state
+          - servoing_mode
+          - block_write
+          - caught_exceptions
+          - inject_cycle
+          - react_cycle
