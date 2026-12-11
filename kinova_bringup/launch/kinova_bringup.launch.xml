@@ -3,7 +3,7 @@
   <arg name="robot_model" default="gen3_6dof" description="The Kinova robot model to use.">
       <choice value="gen3_6dof"/>
   </arg>
-  <arg name="robot_ip" default="10.73.117.110" description="IP address of the robot."/>
+  <arg name="robot_ip" default="192.168.1.10" description="IP address of the robot."/>
   <arg name="start_rviz" default="false" description="Launch RViz visualization?"/>
   <arg name="ros2_control_hardware_type" default="real" description="Hardware type: mock or real">
       <choice value="mock"/>
