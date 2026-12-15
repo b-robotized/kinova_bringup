@@ -44,13 +44,13 @@ COMMANDS = [
     'inject_arm_state', 'inject_actuator_fault', 'inject_base_fault', 'inject_udp_exception',
     'inject_udp_delay_us', 'inject_tcp_exception', 'inject_prepare_error']
 WRITE_BRANCHES = {
-    0: 'none', 1: 'block_write', 2: 'twist', 3: 'single_level_idle', 4: 'joint',
-    5: 'low_level_idle', 6: 'unsupported_state', 7: 'in_fault'}
+    0: 'none', 2: 'twist', 3: 'single_level_idle', 4: 'joint',
+    5: 'low_level_idle', 6: 'unsupported_state', 7: 'in_fault', 8: 'fault_reset'}
 
 # name: (injected commands, action, description)
 CASES = {
     'baseline': ({}, None, 'No injection, print the states'),
-    'switch_jtc': ({}, 'switch_jtc', 'Controller switch without injection (200 ms block_write)'),
+    'switch_jtc': ({}, 'switch_jtc', 'Controller switch without injection'),
     'arm_in_fault': ({'inject_arm_state': 4}, None, 'ARMSTATE_IN_FAULT'),
     'arm_servoing_ready': ({'inject_arm_state': 7}, None, 'ARMSTATE_SERVOING_READY'),
     'arm_manual': ({'inject_arm_state': 9}, None, 'ARMSTATE_SERVOING_MANUALLY_CONTROLLED'),
@@ -79,8 +79,7 @@ class FaultTest(Node):
         self.args = args
         self.states = None
         self.states_time = None
-        self.block_write_start = None
-        self.block_write_end = None
+        self.max_feedback_age = 0.0
         self.create_subscription(
             DynamicInterfaceGroupValues, f'/{args.controller}/gpio_states', self.on_states, 10)
         self.publisher = self.create_publisher(
@@ -98,9 +97,7 @@ class FaultTest(Node):
             if group == GPIO:
                 self.states = dict(zip(values.interface_names, values.values))
                 self.states_time = time.monotonic()
-                if self.states['block_write'] > 0.0:
-                    self.block_write_start = self.block_write_start or self.states_time
-                    self.block_write_end = self.states_time
+                self.max_feedback_age = max(self.max_feedback_age, self.states['feedback_age'])
 
     def spin_for(self, seconds):
         end = time.monotonic() + seconds
@@ -179,7 +176,7 @@ class FaultTest(Node):
     def run_case(self, name):
         commands, action, description = CASES[name]
         self.wait_for_states()
-        self.block_write_start = self.block_write_end = None
+        self.max_feedback_age = 0.0
         hardware = self.hardware()
         rate = hardware.rw_rate or 1000
         result = {'case': name, 'description': description, 'commands': commands,
@@ -206,12 +203,10 @@ class FaultTest(Node):
             'after': dict(self.states),
             'states_stopped': states_age > 0.5,
             'reaction_ms': reaction_ms(result['during'], rate),
-            'block_write_ms': None if self.block_write_start is None
-            else (self.block_write_end - self.block_write_start) * 1e3})
+            'max_feedback_age': self.max_feedback_age})
 
         print(f'  during: {format_states(result["during"], rate)}')
-        if result['block_write_ms'] is not None:
-            print(f'  block_write seen for {result["block_write_ms"]:.0f} ms (from gpio_states)')
+        print(f'  max feedback age: {result["max_feedback_age"]:.0f} cycles (from gpio_states)')
         if result['states_stopped']:
             print('  states stopped: kortex_test_controller is not active any more')
         print(f'  after:  hardware={hardware.state.label} {format_states(self.states, rate)}')
@@ -231,7 +226,7 @@ def format_states(states, rate):
     branch = WRITE_BRANCHES.get(int(states['write_branch']), states['write_branch'])
     text = (f'cycle={states["cycle_count"]:.0f} branch={branch} '
             f'arm_state={states["arm_state"]:.0f} servoing_mode={states["servoing_mode"]:.0f} '
-            f'block_write={states["block_write"]:.0f} '
+            f'feedback_age={states["feedback_age"]:.0f} '
             f'caught_exceptions={states["caught_exceptions"]:.0f}')
     reaction = reaction_ms(states, rate)
     if reaction is not None:

@@ -36,7 +36,7 @@ kortex_test_controller:
           - write_branch
           - arm_state
           - servoing_mode
-          - block_write
+          - feedback_age
           - caught_exceptions
           - inject_cycle
           - react_cycle
