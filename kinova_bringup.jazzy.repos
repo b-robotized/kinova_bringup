@@ -3,6 +3,10 @@ repositories:
     type: git
     url: https://github.com/b-robotized-forks/ros2_kortex.git
     version: b-controlled-box-integration
+  realtime_tools:
+    type: git
+    url: https://github.com/b-robotized-forks/realtime_tools.git
+    version: b-controlled-box/jazzy
   robotiq_ros:
     type: git
     url: https://github.com/b-robotized-forks/ros.git
