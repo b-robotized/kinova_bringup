@@ -16,6 +16,7 @@
 """Move the wrist joints of the Kinova Gen3 by a small angle and back, through the JTC."""
 
 import math
+import time
 
 from builtin_interfaces.msg import Duration
 from control_msgs.action import FollowJointTrajectory
@@ -40,6 +41,7 @@ class WiggleRobot(Node):
         self.declare_parameter('amplitude_deg', 5.0)
         self.declare_parameter('segment_time_s', 2.0)
         self.declare_parameter('cycles', 3)
+        self.declare_parameter('repeat', 1)  # number of goals, 0: until Ctrl+C
 
         self._start = None
         self.create_subscription(JointState, '/joint_states', self._joint_state_cb, 10)
@@ -63,12 +65,25 @@ class WiggleRobot(Node):
         goal_handle = goal_future.result()
         if not goal_handle.accepted:
             self.get_logger().error('The JTC rejected the goal.')
-            return
+            return False
         self.get_logger().info('Goal accepted. The wrist joints move.')
         result_future = goal_handle.get_result_async()
         rclpy.spin_until_future_complete(self, result_future)
         error_code = result_future.result().result.error_code
         self.get_logger().info(f'Done. JTC error code: {error_code} (0 is success).')
+        return error_code == 0
+
+    def run(self):
+        repeat = self.get_parameter('repeat').value
+        ok = failed = 0
+        while rclpy.ok() and (repeat == 0 or ok + failed < repeat):
+            if self.send_goal():
+                ok += 1
+            else:
+                failed += 1
+                time.sleep(1.0)  # do not send goals at a high rate when the JTC refuses them
+            if repeat != 1:
+                self.get_logger().info(f'Goals: {ok} OK, {failed} failed.')
 
     def build_goal(self):
         amplitude = math.radians(self.get_parameter('amplitude_deg').value)
@@ -90,10 +105,13 @@ class WiggleRobot(Node):
 def main():
     rclpy.init()
     node = WiggleRobot()
-    node.wait_for_inputs()
-    node.send_goal()
+    try:
+        node.wait_for_inputs()
+        node.run()
+    except KeyboardInterrupt:
+        pass
     node.destroy_node()
-    rclpy.shutdown()
+    rclpy.try_shutdown()
 
 
 if __name__ == '__main__':

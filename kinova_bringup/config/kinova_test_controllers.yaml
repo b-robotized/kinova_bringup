@@ -29,6 +29,7 @@ kortex_test_controller:
           - inject_udp_delay_us
           - inject_tcp_exception
           - inject_prepare_error
+          - reset_stats
     state_interfaces:
       kortex_test:
         interfaces:
@@ -40,3 +41,13 @@ kortex_test_controller:
           - caught_exceptions
           - inject_cycle
           - react_cycle
+          - max_feedback_age
+          - late_reply_cycles
+          - late_replies
+          - max_reply_delay_cycles
+          - lost_replies
+          - max_read_us
+          - max_write_us
+          - max_period_us
+          - overrun_cycles
+          - fault_cycles

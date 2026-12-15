@@ -9,7 +9,8 @@ install(
 )
 
 install(
-  PROGRAMS scripts/wiggle_robot.py scripts/kortex_fault_test.py
+  PROGRAMS scripts/wiggle_robot.py scripts/kortex_fault_test.py scripts/kortex_long_run_monitor.py
+  scripts/kortex_reply_time_sampler.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
