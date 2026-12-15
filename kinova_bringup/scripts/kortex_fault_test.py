@@ -64,7 +64,7 @@ CASES = {
     'udp_delay_500us': ({'inject_udp_delay_us': 500}, None, 'Late UDP reply, 0.5 ms'),
     'udp_delay_1500us': ({'inject_udp_delay_us': 1500}, None, 'Late UDP reply, 1.5 ms'),
     'tcp_fault_switch': (
-        {'inject_tcp_exception': 1}, 'switch_jtc', 'TCP failure in perform_command_mode_switch'),
+        {'inject_tcp_exception': 1}, 'switch_jtc', 'TCP failure in the controller switch (only when the servoing mode changes)'),
     'prepare_error_switch': (
         {'inject_prepare_error': 1}, 'switch_jtc', 'ERROR from prepare_command_mode_switch (B5)'),
     'tcp_fault_deactivate': (

@@ -21,6 +21,11 @@
 
   <arg name="use_test_interfaces" default="false" description="Export the kortex_test/* interfaces for fault injection. Real hardware only."/>
 
+  <!-- Real-time settings of the Kortex driver (real hardware only) -->
+  <arg name="kortex_threads_priority" default="0" description="SCHED_FIFO priority of the Kortex API threads, 0: no change."/>
+  <arg name="kortex_threads_cpus" default="" description="CPU cores of the Kortex API threads, for example 0-6. Empty: no change."/>
+  <arg name="max_feedback_age_cycles" default="10" description="read() returns ERROR when more frames than this get no reply."/>
+
   <let name="robot_description" value="$(command '$(find-exec xacro) $(find-pkg-share $(var description_package))/urdf/$(var description_file).urdf.xacro \
                                         ros2_control_hardware_type:=$(var ros2_control_hardware_type) \
                                         is_async:=$(var is_async) \
@@ -28,6 +33,9 @@
                                         thread_priority:=$(var thread_priority) \
                                         cpu_affinity:=$(var cpu_affinity) \
                                         use_test_interfaces:=$(var use_test_interfaces) \
+                                        kortex_threads_priority:=$(var kortex_threads_priority) \
+                                        kortex_threads_cpus:=\'$(var kortex_threads_cpus)\' \
+                                        max_feedback_age_cycles:=$(var max_feedback_age_cycles) \
                                         robot_model:=$(var robot_model) \
                                         prefix:=$(var prefix) \
                                         robot_ip:=$(var robot_ip)')"/>

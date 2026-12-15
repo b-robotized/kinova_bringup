@@ -22,6 +22,8 @@ b_controlled_box_cm:
       type: joint_trajectory_controller/JointTrajectoryController
     robotiq_gripper_controller:
       type: parallel_gripper_action_controller/GripperActionController
+    fault_controller:  # real hardware only: needs the reset_fault/* interfaces of kortex_driver
+      type: picknik_reset_fault_controller/PicknikResetFaultController
 
 joint_state_broadcaster:
   ros__parameters:
