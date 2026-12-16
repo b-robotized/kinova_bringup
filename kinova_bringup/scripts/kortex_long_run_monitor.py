@@ -35,6 +35,7 @@ from controller_manager_msgs.srv import ListControllers, ListHardwareComponents
 from pal_statistics_msgs.msg import StatisticsNames, StatisticsValues
 import rclpy
 from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.signals import SignalHandlerOptions
 
 # Driver statistics, kept in the real-time loop since the last reset_stats
@@ -68,8 +69,10 @@ class LongRunMonitor(Node):
         cm = args.controller_manager
         self.create_subscription(
             DynamicInterfaceGroupValues, f'/{args.controller}/gpio_states', self.on_states, 10)
+        # The names are published only on a change, as TRANSIENT_LOCAL: get the stored message
+        names_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.create_subscription(
-            StatisticsNames, f'/{cm}/statistics/names', self.on_stats_names, 10)
+            StatisticsNames, f'/{cm}/statistics/names', self.on_stats_names, names_qos)
         self.create_subscription(
             StatisticsValues, f'/{cm}/statistics/values', self.on_stats_values, 100)
         self.create_subscription(
@@ -81,6 +84,7 @@ class LongRunMonitor(Node):
             ListHardwareComponents, f'/{cm}/list_hardware_components')
         self.list_controllers = self.create_client(ListControllers, f'/{cm}/list_controllers')
 
+        os.makedirs(args.output_dir, exist_ok=True)
         stamp = self.start.strftime('%Y-%m-%d_%H%M')
         self.csv_path = os.path.join(args.output_dir, f'long_run_{stamp}.csv')
         self.summary_path = os.path.join(args.output_dir, f'long_run_{stamp}_summary.json')
