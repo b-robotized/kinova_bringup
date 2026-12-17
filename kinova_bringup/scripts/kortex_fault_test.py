@@ -45,7 +45,8 @@ COMMANDS = [
     'inject_udp_delay_us', 'inject_tcp_exception', 'inject_prepare_error']
 WRITE_BRANCHES = {
     0: 'none', 2: 'twist', 3: 'single_level_idle', 4: 'joint',
-    5: 'low_level_idle', 6: 'unsupported_state', 7: 'in_fault', 8: 'fault_reset'}
+    5: 'low_level_idle', 6: 'unsupported_state', 7: 'in_fault', 8: 'fault_reset',
+    9: 'gripper_only'}
 
 # name: (injected commands, action, description)
 CASES = {
