@@ -11,7 +11,7 @@
     for the gripper, both mock_components/GenericSystem. The gripper block comes from
     load_robot.
 
-  Keep the prefix empty: kortex_driver finds the gripper joint by its name without prefix.
+  The prefix is added to all joint names and to the gripper_joint_name parameter of kortex_driver.
 -->
 <robot name="kinova" xmlns:xacro="http://ros.org/wiki/xacro">
   <xacro:arg name="prefix" default=""/>
