@@ -59,7 +59,7 @@ Foreman activates the `active` profile automatically with mock hardware.
 
 ## Real hardware
 
-The robot controller is in the base of the arm. Connect the controller manager PC to the Ethernet port of the base. The launch default is `10.73.117.110` (SmartFactory arm). The Kinova factory default is `192.168.1.10`.
+The robot controller is in the base of the arm. Connect the controller manager PC to the Ethernet port of the base. The launch default is `192.168.1.10`, the Kinova factory default.
 
 The hardware plugin is `kortex_driver/KortexMultiInterfaceHardware` from `ros2_kortex`. The hardware component name is `KortexMultiInterfaceHardware`.
 
