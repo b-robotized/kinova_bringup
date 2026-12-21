@@ -46,7 +46,7 @@ COMMANDS = [
 WRITE_BRANCHES = {
     0: 'none', 2: 'twist', 3: 'single_level_idle', 4: 'joint',
     5: 'low_level_idle', 6: 'unsupported_state', 7: 'in_fault', 8: 'fault_reset',
-    9: 'gripper_only'}
+    9: 'gripper_only', 10: 'fault_deactivate'}
 
 # name: (injected commands, action, description)
 CASES = {
