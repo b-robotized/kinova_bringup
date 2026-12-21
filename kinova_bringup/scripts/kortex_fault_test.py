@@ -23,6 +23,11 @@ prints the driver states and the hardware lifecycle state before and after.
 Each case adds one JSON line to the output file and publishes start and end events on
 /kortex_fault_test/events, so a bag recorded at the same time can be cut per case.
 The script stops after a case that leaves the hardware not active.
+
+A UDP delay must fit in the free time of the cycle (period minus max read and write time
+from the driver states, minus a margin for the controllers). Otherwise the case is skipped:
+a delay longer than the free time overloads the real-time loop in every cycle, and a
+controller such as the b»controlled box can stop the loop. --allow-overrun runs it anyway.
 """
 
 import argparse
@@ -47,6 +52,8 @@ WRITE_BRANCHES = {
     0: 'none', 2: 'twist', 3: 'single_level_idle', 4: 'joint',
     5: 'low_level_idle', 6: 'unsupported_state', 7: 'in_fault', 8: 'fault_reset',
     9: 'gripper_only', 10: 'fault_deactivate'}
+# Time of the cycle kept free for the controller manager and the controllers
+DELAY_MARGIN_US = 200.0
 
 # name: (injected commands, action, description)
 CASES = {
@@ -62,6 +69,7 @@ CASES = {
     'udp_miss_1': ({'inject_udp_exception': 1}, None, 'One missed UDP reply'),
     'udp_miss_2': ({'inject_udp_exception': 2}, None, 'Two missed UDP replies'),
     'udp_miss_many': ({'inject_udp_exception': 1e6}, None, 'UDP link lost'),
+    'udp_delay_200us': ({'inject_udp_delay_us': 200}, None, 'Late UDP reply, 0.2 ms'),
     'udp_delay_500us': ({'inject_udp_delay_us': 500}, None, 'Late UDP reply, 0.5 ms'),
     'udp_delay_1500us': ({'inject_udp_delay_us': 1500}, None, 'Late UDP reply, 1.5 ms'),
     'tcp_fault_switch': (
@@ -174,12 +182,30 @@ class FaultTest(Node):
         while self.publisher.get_subscription_count() == 0 and time.monotonic() < end:
             rclpy.spin_once(self, timeout_sec=0.1)
 
+    def delay_too_long(self, commands, rate):
+        """Return a reason if the injected UDP delay does not fit in the free cycle time."""
+        delay_us = commands.get('inject_udp_delay_us', 0.0)
+        if delay_us <= 0.0 or self.args.allow_overrun:
+            return None
+        used_us = self.states['max_read_us'] + self.states['max_write_us']
+        free_us = 1e6 / rate - used_us - DELAY_MARGIN_US
+        if delay_us <= free_us:
+            return None
+        return (f'delay {delay_us:.0f} us > free time {free_us:.0f} us (period {1e6 / rate:.0f} us, '
+                f'max read + write {used_us:.0f} us, margin {DELAY_MARGIN_US:.0f} us)')
+
     def run_case(self, name):
         commands, action, description = CASES[name]
         self.wait_for_states()
         self.max_feedback_age = 0.0
         hardware = self.hardware()
         rate = hardware.rw_rate or 1000
+        too_long = self.delay_too_long(commands, rate)
+        if too_long:
+            print(f'Case {name}: skipped, {too_long}. Use a shorter delay or --allow-overrun.')
+            return {'case': name, 'description': description, 'commands': commands,
+                    'start_time': self.now(), 'note': self.args.note, 'skipped': too_long,
+                    'hardware_after': hardware.state.label, 'states_stopped': False}
         result = {'case': name, 'description': description, 'commands': commands,
                   'start_time': self.now(), 'note': self.args.note,
                   'hardware_before': hardware.state.label, 'before': dict(self.states)}
@@ -187,13 +213,16 @@ class FaultTest(Node):
         print(f'  before: hardware={hardware.state.label} {format_states(self.states, rate)}')
         self.event(name, 'start')
 
-        self.publish(commands)
-        self.spin_for(0.2)
-        result['actions'] = self.run_action(action) if action else []
-        self.spin_for(self.args.hold)
-        result['during'] = dict(self.states)
-
-        self.publish({})
+        try:
+            self.publish(commands)
+            self.spin_for(0.2)
+            result['actions'] = self.run_action(action) if action else []
+            self.spin_for(self.args.hold)
+            result['during'] = dict(self.states)
+        finally:
+            # Clear the injection also when the action failed. This works only while the test
+            # controller runs; the driver also clears the injections on deactivation and error.
+            self.publish({})
         self.spin_for(0.5)
         hardware = self.hardware()
         self.event(name, 'end')
@@ -209,7 +238,8 @@ class FaultTest(Node):
         print(f'  during: {format_states(result["during"], rate)}')
         print(f'  max feedback age: {result["max_feedback_age"]:.0f} cycles (from gpio_states)')
         if result['states_stopped']:
-            print('  states stopped: kortex_test_controller is not active any more')
+            print('  states stopped: kortex_test_controller is not active, or the control loop '
+                  'stopped. Check /joint_states.')
         print(f'  after:  hardware={hardware.state.label} {format_states(self.states, rate)}')
         return result
 
@@ -250,6 +280,8 @@ def main():
     parser.add_argument('--controller', default='kortex_test_controller')
     parser.add_argument('--hardware', default='KortexMultiInterfaceHardware')
     parser.add_argument('--jtc', default='joint_trajectory_controller')
+    parser.add_argument('--allow-overrun', action='store_true',
+                        help='Run UDP delays longer than the free cycle time (overruns)')
     args = parser.parse_args()
 
     unknown = [name for name in args.cases if name not in CASES]
@@ -269,8 +301,9 @@ def main():
             with open(args.output, 'a') as output:
                 output.write(json.dumps(result) + '\n')
             if result['hardware_after'] != 'active' or result['states_stopped']:
-                print('Hardware or kortex_test_controller not active: stop. Recover, then '
-                      'continue with the next case.')
+                print('Hardware or kortex_test_controller not active: stop. Recover (hardware '
+                      'inactive, then active: this clears all injections), then continue with '
+                      'the next case.')
                 break
         print(f'Results appended to {args.output}')
     finally:
