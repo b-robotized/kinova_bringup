@@ -18,6 +18,11 @@ Record the kortex_driver statistics during a long run.
 
 Writes one CSV line per period and a summary JSON on Ctrl+C. Needs use_test_interfaces:=true
 and the kortex_test_controller. Resets the driver statistics at the start.
+
+With --no-driver-states, only the controller manager data is used: the statistics topic (read,
+update, write and total time of each sampled cycle), the hardware and controller states, and the
+trajectory goals. The driver statistics (late and lost replies, feedback age) are then not
+available. Use this mode without the test interfaces: they load the b»controlled box.
 """
 
 import argparse
@@ -25,6 +30,7 @@ import csv
 from datetime import datetime
 import json
 import math
+import statistics
 import os
 import signal
 import time
@@ -35,7 +41,7 @@ from controller_manager_msgs.srv import ListControllers, ListHardwareComponents
 from pal_statistics_msgs.msg import StatisticsNames, StatisticsValues
 import rclpy
 from rclpy.node import Node
-from rclpy.qos import DurabilityPolicy, QoSProfile
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from rclpy.signals import SignalHandlerOptions
 
 # Driver statistics, kept in the real-time loop since the last reset_stats
@@ -46,6 +52,8 @@ DRIVER_STATS = [
 DRIVER_STATES = ['cycle_count', 'caught_exceptions', 'feedback_age'] + DRIVER_STATS
 # Statistics with the largest value as the result; the others are counters
 MAX_STATS = [name for name in DRIVER_STATS if name.startswith('max_')]
+# Controller manager statistics: read, update and write time of the sampled cycles
+CM_PARTS = ['read_time', 'update_time', 'write_time']
 
 
 class LongRunMonitor(Node):
@@ -57,9 +65,14 @@ class LongRunMonitor(Node):
         self.stats_names = None
         self.stats_names_version = None
         self.cm_stats = {}
-        self.minute_total_max = 0.0
-        self.minute_total_over = 0
-        self.minute_total_samples = 0
+        self.reset_period()
+        self.run_total_max = 0.0
+        self.run_total_over_limit = 0
+        self.run_samples = 0
+        self.last_stats_time = None
+        self.max_stats_gap = 0.0
+        self.stats_stopped = False
+        self.stats_gaps = []  # statistics stopped for longer than --stats-timeout
         self.goals = {}  # goal id -> final status
         self.hardware_state = 'unknown'
         self.hardware_changes = []
@@ -67,19 +80,23 @@ class LongRunMonitor(Node):
         self.start = datetime.now()
 
         cm = args.controller_manager
-        self.create_subscription(
-            DynamicInterfaceGroupValues, f'/{args.controller}/gpio_states', self.on_states, 10)
+        if not args.no_driver_states:
+            self.create_subscription(
+                DynamicInterfaceGroupValues, f'/{args.controller}/gpio_states', self.on_states,
+                10)
+            self.commands = self.create_publisher(
+                DynamicInterfaceGroupValues, f'/{args.controller}/commands', 10)
         # The names are published only on a change, as TRANSIENT_LOCAL: get the stored message
         names_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self.create_subscription(
             StatisticsNames, f'/{cm}/statistics/names', self.on_stats_names, names_qos)
+        # The values are published best effort: a reliable subscription gets nothing with DDS
+        values_qos = QoSProfile(depth=100, reliability=ReliabilityPolicy.BEST_EFFORT)
         self.create_subscription(
-            StatisticsValues, f'/{cm}/statistics/values', self.on_stats_values, 100)
+            StatisticsValues, f'/{cm}/statistics/values', self.on_stats_values, values_qos)
         self.create_subscription(
             GoalStatusArray, f'/{args.jtc}/follow_joint_trajectory/_action/status',
             self.on_goal_status, 10)
-        self.commands = self.create_publisher(
-            DynamicInterfaceGroupValues, f'/{args.controller}/commands', 10)
         self.list_hardware = self.create_client(
             ListHardwareComponents, f'/{cm}/list_hardware_components')
         self.list_controllers = self.create_client(ListControllers, f'/{cm}/list_controllers')
@@ -90,11 +107,22 @@ class LongRunMonitor(Node):
         self.summary_path = os.path.join(args.output_dir, f'long_run_{stamp}_summary.json')
         self.csv_file = open(self.csv_path, 'w', newline='')
         self.csv = csv.writer(self.csv_file)
+        self.driver_columns = [] if args.no_driver_states else DRIVER_STATES
         self.csv.writerow(
-            ['time', 'hardware', 'controllers'] + DRIVER_STATES +
+            ['time', 'hardware', 'controllers'] + self.driver_columns +
             ['cm_total_max_us', 'cm_total_over_1ms', 'cm_total_samples',
              'cm_read_max_us', 'cm_write_max_us', 'cm_read_min_rate_hz',
-             'goals_ok', 'goals_failed'])
+             'cm_total_median_us', 'cm_total_p99_us', f'cm_total_over_{args.limit_us:.0f}us'] +
+            [f'cm_{part}_max_us' for part in CM_PARTS] +
+            ['stats_max_gap_ms', 'goals_ok', 'goals_failed'])
+
+    def reset_period(self):
+        self.minute_total_max = 0.0
+        self.minute_total_over = 0
+        self.minute_total_samples = 0
+        self.period_totals = []
+        self.period_parts_max = {part: 0.0 for part in CM_PARTS}
+        self.period_stats_gap = 0.0
 
     def on_states(self, msg):
         for values in msg.interface_values:
@@ -110,11 +138,43 @@ class LongRunMonitor(Node):
             return
         values = dict(zip(self.stats_names, msg.values))
         self.cm_stats = values
-        total = values.get(f'{self.args.controller_manager}.total_time')
+        now = time.monotonic()
+        if self.last_stats_time is not None:
+            gap = now - self.last_stats_time
+            self.period_stats_gap = max(self.period_stats_gap, gap)
+            self.max_stats_gap = max(self.max_stats_gap, gap)
+        self.last_stats_time = now
+        if self.stats_stopped:
+            self.stats_stopped = False
+            self.stats_gaps[-1]['end'] = datetime.now().isoformat(timespec='seconds')
+            self.get_logger().info('Controller manager statistics received again.')
+        cm = self.args.controller_manager
+        total = values.get(f'{cm}.total_time')
         if total is not None:
             self.minute_total_max = max(self.minute_total_max, total)
             self.minute_total_over += total > 1000.0
             self.minute_total_samples += 1
+            self.period_totals.append(total)
+            self.run_total_max = max(self.run_total_max, total)
+            self.run_total_over_limit += total > self.args.limit_us
+            self.run_samples += 1
+        for part in CM_PARTS:
+            value = values.get(f'{cm}.{part}')
+            if value is not None:
+                self.period_parts_max[part] = max(self.period_parts_max[part], value)
+
+    def check_stats_timeout(self):
+        # No statistics while the controller manager answers: the control loop may be blocked
+        if self.last_stats_time is None or self.stats_stopped:
+            return
+        age = time.monotonic() - self.last_stats_time
+        if age > self.args.stats_timeout:
+            self.stats_stopped = True
+            self.stats_gaps.append({'start': datetime.now().isoformat(timespec='seconds'),
+                                    'end': None})
+            self.get_logger().error(
+                f'No controller manager statistics for {age:.1f} s: the control loop may be '
+                'blocked. Check the box logbook.')
 
     def on_goal_status(self, msg):
         for status in msg.status_list:
@@ -161,6 +221,9 @@ class LongRunMonitor(Node):
 
     def write_line(self):
         self.update_states()
+        totals = self.period_totals
+        median = round(statistics.median(totals), 1) if totals else math.nan
+        p99 = round(sorted(totals)[int(0.99 * (len(totals) - 1))], 1) if totals else math.nan
         not_active = sorted(n for n, s in self.controllers.items() if s != 'active')
         if not self.controllers:
             controllers = 'unknown'
@@ -171,16 +234,17 @@ class LongRunMonitor(Node):
         self.csv.writerow(
             [datetime.now().isoformat(timespec='seconds'), self.hardware_state,
              controllers] +
-            [self.states.get(name, math.nan) for name in DRIVER_STATES] +
+            [self.states.get(name, math.nan) for name in self.driver_columns] +
             [round(self.minute_total_max, 1), self.minute_total_over, self.minute_total_samples,
              self.cm_hardware_stat('read_cycle/execution_time/max'),
              self.cm_hardware_stat('write_cycle/execution_time/max'),
-             self.cm_hardware_stat('read_cycle/periodicity/min')] +
+             self.cm_hardware_stat('read_cycle/periodicity/min'),
+             median, p99, sum(t > self.args.limit_us for t in totals)] +
+            [round(self.period_parts_max[part], 1) for part in CM_PARTS] +
+            [round(1000.0 * self.period_stats_gap, 1)] +
             list(self.goal_counts()))
         self.csv_file.flush()
-        self.minute_total_max = 0.0
-        self.minute_total_over = 0
-        self.minute_total_samples = 0
+        self.reset_period()
 
     def write_summary(self):
         ok, failed = self.goal_counts()
@@ -189,7 +253,14 @@ class LongRunMonitor(Node):
             'end': datetime.now().isoformat(timespec='seconds'),
             'hardware_state_at_end': self.hardware_state,
             'hardware_state_changes': self.hardware_changes,
-            'driver': {name: self.states.get(name) for name in DRIVER_STATES},
+            'driver': {name: self.states.get(name) for name in self.driver_columns},
+            'cm_sampled_cycles': {
+                'samples': self.run_samples,
+                'total_max_us': round(self.run_total_max, 1),
+                f'total_over_{self.args.limit_us:.0f}us': self.run_total_over_limit,
+                'max_stats_gap_ms': round(1000.0 * self.max_stats_gap, 1),
+                'stats_stopped': self.stats_gaps,
+            },
             'cm_hardware_lossless_since_activation': {
                 'read_max_us': self.cm_hardware_stat('read_cycle/execution_time/max'),
                 'write_max_us': self.cm_hardware_stat('write_cycle/execution_time/max'),
@@ -216,6 +287,12 @@ def main():
     parser.add_argument('--jtc', default='joint_trajectory_controller')
     parser.add_argument('--hardware', default='KortexMultiInterfaceHardware')
     parser.add_argument('--no-reset', action='store_true', help='keep the driver statistics')
+    parser.add_argument('--no-driver-states', action='store_true',
+                        help='controller manager data only, for a launch without test interfaces')
+    parser.add_argument('--limit-us', type=float, default=910.0,
+                        help='cycle time limit to count, 910 us: the watchdog limit of a 1 ms box')
+    parser.add_argument('--stats-timeout', type=float, default=2.0,
+                        help='seconds without statistics before the loop counts as blocked')
     args = parser.parse_args()
 
     # Ctrl+C and SIGTERM raise KeyboardInterrupt and keep the ROS context, for the last line and
@@ -225,16 +302,18 @@ def main():
     signal.signal(signal.SIGTERM, stop)
     node = LongRunMonitor(args)
     try:
-        node.get_logger().info('Wait for the driver states.')
-        while rclpy.ok() and not node.states:
-            rclpy.spin_once(node, timeout_sec=0.1)
-        if not args.no_reset:
-            node.reset_driver_stats()
-            node.get_logger().info('Driver statistics reset.')
+        if not args.no_driver_states:
+            node.get_logger().info('Wait for the driver states.')
+            while rclpy.ok() and not node.states:
+                rclpy.spin_once(node, timeout_sec=0.1)
+            if not args.no_reset:
+                node.reset_driver_stats()
+                node.get_logger().info('Driver statistics reset.')
         node.get_logger().info(f'Writing {node.csv_path} every {args.period:.0f} s.')
         next_line = time.monotonic() + args.period
         while rclpy.ok():
             rclpy.spin_once(node, timeout_sec=0.1)
+            node.check_stats_timeout()
             if time.monotonic() >= next_line:
                 next_line += args.period
                 node.write_line()
