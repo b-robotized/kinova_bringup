@@ -25,6 +25,8 @@
   <arg name="kortex_threads_priority" default="0" description="SCHED_FIFO priority of the Kortex API threads, 0: no change."/>
   <arg name="kortex_threads_cpus" default="" description="CPU cores of the Kortex API threads, for example 0-6. Empty: no change."/>
   <arg name="max_feedback_age_cycles" default="10" description="read() returns ERROR when more frames than this get no reply."/>
+  <arg name="statistics_log_period_s" default="60" description="The driver logs the cycle times and reply counters once per period, 0: off."/>
+  <arg name="statistics_cycle_limit_us" default="0" description="Limit of read() to the end of write() in the driver statistics, for example 910 on the b»controlled box. 0: one period."/>
 
   <let name="robot_description" value="$(command '$(find-exec xacro) $(find-pkg-share $(var description_package))/urdf/$(var description_file).urdf.xacro \
                                         ros2_control_hardware_type:=$(var ros2_control_hardware_type) \
@@ -36,6 +38,8 @@
                                         kortex_threads_priority:=$(var kortex_threads_priority) \
                                         kortex_threads_cpus:=\'$(var kortex_threads_cpus)\' \
                                         max_feedback_age_cycles:=$(var max_feedback_age_cycles) \
+                                        statistics_log_period_s:=$(var statistics_log_period_s) \
+                                        statistics_cycle_limit_us:=$(var statistics_cycle_limit_us) \
                                         robot_model:=$(var robot_model) \
                                         prefix:=$(var prefix) \
                                         robot_ip:=$(var robot_ip)')"/>

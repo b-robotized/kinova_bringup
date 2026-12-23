@@ -31,6 +31,8 @@
   <xacro:arg name="kortex_threads_priority" default="0"/>
   <xacro:arg name="kortex_threads_cpus" default=""/>
   <xacro:arg name="max_feedback_age_cycles" default="10"/>
+  <xacro:arg name="statistics_log_period_s" default="60"/>
+  <xacro:arg name="statistics_cycle_limit_us" default="0"/>
 
   <xacro:property name="robot_model" value="$(arg robot_model)"/>
   <xacro:property name="dof" value="${robot_model[-4]}"/>
@@ -60,7 +62,9 @@
     use_test_interfaces="$(arg use_test_interfaces)"
     kortex_threads_priority="$(arg kortex_threads_priority)"
     kortex_threads_cpus="$(arg kortex_threads_cpus)"
-    max_feedback_age_cycles="$(arg max_feedback_age_cycles)"/>
+    max_feedback_age_cycles="$(arg max_feedback_age_cycles)"
+    statistics_log_period_s="$(arg statistics_log_period_s)"
+    statistics_cycle_limit_us="$(arg statistics_cycle_limit_us)"/>
 
   <xacro:load_robot
     parent="world"

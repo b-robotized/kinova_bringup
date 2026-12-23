@@ -29,6 +29,8 @@
   <arg name="kortex_threads_priority" default="0" description="SCHED_FIFO priority of the Kortex API threads, 0: no change."/>
   <arg name="kortex_threads_cpus" default="" description="CPU cores of the Kortex API threads, for example 0-6. Empty: no change."/>
   <arg name="max_feedback_age_cycles" default="10" description="read() returns ERROR when more frames than this get no reply."/>
+  <arg name="statistics_log_period_s" default="60" description="The driver logs the cycle times and reply counters once per period, 0: off."/>
+  <arg name="statistics_cycle_limit_us" default="0" description="Limit of read() to the end of write() in the driver statistics, for example 910 on the b»controlled box. 0: one period."/>
 
   <let name="cm_name" value="b_controlled_box_cm"/>
   <let name="controllers_yaml_file" value="kinova_controllers.yaml"/>
@@ -48,6 +50,8 @@
     <arg name="kortex_threads_priority" value="$(var kortex_threads_priority)"/>
     <arg name="kortex_threads_cpus" value="$(var kortex_threads_cpus)"/>
     <arg name="max_feedback_age_cycles" value="$(var max_feedback_age_cycles)"/>
+    <arg name="statistics_log_period_s" value="$(var statistics_log_period_s)"/>
+    <arg name="statistics_cycle_limit_us" value="$(var statistics_cycle_limit_us)"/>
   </include>
 
   <!-- ######### CONTROLLER MANAGER ###################### -->

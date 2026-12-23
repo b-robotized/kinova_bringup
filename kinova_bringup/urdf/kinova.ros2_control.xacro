@@ -15,7 +15,9 @@
   use_test_interfaces exports the kortex_test/* interfaces for fault injection (real only).
   kortex_threads_priority and kortex_threads_cpus set the SCHED_FIFO priority and the CPU cores
   of the Kortex API threads (0 and empty: no change). max_feedback_age_cycles: read() returns
-  ERROR when more frames than this get no reply.
+  ERROR when more frames than this get no reply. statistics_log_period_s: the driver logs the
+  cycle times and reply counters once per period (0: off). statistics_cycle_limit_us: limit of
+  read() to the end of write() in these statistics (0: one period).
 -->
 <robot xmlns:xacro="http://ros.org/wiki/xacro">
   <xacro:macro name="kinova_ros2_control" params="
@@ -37,7 +39,9 @@
     use_test_interfaces:=false
     kortex_threads_priority:=0
     kortex_threads_cpus:=''
-    max_feedback_age_cycles:=10">
+    max_feedback_age_cycles:=10
+    statistics_log_period_s:=0
+    statistics_cycle_limit_us:=0">
 
     <xacro:property name="joint_limits" value="${dict(
       joint_1=2*pi, joint_2=2.41, joint_3=2.66, joint_4=2*pi, joint_5=2.23, joint_6=2*pi)}"/>
@@ -73,6 +77,8 @@
           <param name="kortex_threads_priority">${kortex_threads_priority}</param>
           <param name="kortex_threads_cpus">${kortex_threads_cpus}</param>
           <param name="max_feedback_age_cycles">${max_feedback_age_cycles}</param>
+          <param name="statistics_log_period_s">${statistics_log_period_s}</param>
+          <param name="statistics_cycle_limit_us">${statistics_cycle_limit_us}</param>
         </xacro:if>
       </hardware>
 
